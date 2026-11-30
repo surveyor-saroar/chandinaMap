@@ -3,12 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Chandina Upazila Boundary Map</title>
-  <link
-    rel="stylesheet"
-    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    crossorigin=""
-  />
+  <title>Chandina Upazila — Google Maps</title>
   <style>
     html, body, #map {
       height: 100%;
@@ -21,10 +16,6 @@
 <body>
   <div id="map"></div>
 
-  <script
-    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-    crossorigin=""
-  ></script>
   <script>
     const geojsonData = {
       "type": "FeatureCollection",
@@ -147,33 +138,58 @@
           }
         }
       ]
-    };[cite: 2]
+    };
 
-    const map = L.map("map");
+    function initMap() {
+      const map = new google.maps.Map(document.getElementById("map"), {
+        center: { lat: 23.443272719875775, lng: 90.950593536012093 },
+        zoom: 11
+      });
 
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
-      attribution: "&copy; OpenStreetMap contributors"
-    }).addTo(map);
+      map.data.addGeoJson(geojsonData);
 
-    const layer = L.geoJSON(geojsonData, {
-      style: {
-        color: "#1a73e8",
-        weight: 2.5,
+      map.data.setStyle({
+        strokeColor: "#1a73e8",
+        strokeWeight: 2.5,
         fillColor: "#4285f4",
         fillOpacity: 0.2
-      },
-      onEachFeature: (feature, lyr) => {
-        const p = feature.properties || {};
-        lyr.bindPopup(
-          `<strong>${p["name:en"] || "Chandina Upazila"}</strong> (${p.name || ""})<br>` +
-          `District: ${p.DIST_NAME || ""} | Division: ${p.DIV_NAME || ""}<br>` +
-          `Geocode: ${p.GEOCODE || ""}`
-        );
-      }
-    }).addTo(map);
+      });
 
-    map.fitBounds(layer.getBounds());
+      const infoWindow = new google.maps.InfoWindow();
+
+      map.data.addListener("click", (event) => {
+        const nameEn = event.feature.getProperty("name:en") || "Chandina Upazila";
+        const nameBn = event.feature.getProperty("name") || "";
+        const dist = event.feature.getProperty("DIST_NAME") || "";
+        const div = event.feature.getProperty("DIV_NAME") || "";
+        const geocode = event.feature.getProperty("GEOCODE") || "";
+
+        infoWindow.setContent(
+          `<div>
+            <strong>${nameEn}</strong> ${nameBn ? `(${nameBn})` : ""}<br>
+            District: ${dist} | Division: ${div}<br>
+            Geocode: ${geocode}
+          </div>`
+        );
+        infoWindow.setPosition(event.latLng);
+        infoWindow.open(map);
+      });
+
+      const bounds = new google.maps.LatLngBounds();
+      map.data.forEach((feature) => {
+        feature.getGeometry().forEachLatLng((latLng) => {
+          bounds.extend(latLng);
+        });
+      });
+      if (!bounds.isEmpty()) {
+        map.fitBounds(bounds);
+      }
+    }
   </script>
+
+  <script
+    async
+    src="https://maps.googleapis.com/maps/api/js?key=YOUR_GOOGLE_MAPS_API_KEY&callback=initMap"
+  ></script>
 </body>
 </html>
